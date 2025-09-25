@@ -7,14 +7,46 @@
         breed: string;
     }
 
+    interface Breed {
+        id: number;
+        name: string;
+    }
+
     export let dogs: Dog[] = [];
+    let breeds: Breed[] = [];
     let loading = true;
     let error: string | null = null;
+    
+    // Filter state
+    let selectedBreedId: number | null = null;
+    let showAvailableOnly = false;
+
+    const fetchBreeds = async () => {
+        try {
+            const response = await fetch('/api/breeds');
+            if(response.ok) {
+                breeds = await response.json();
+            }
+        } catch (err) {
+            console.error('Failed to fetch breeds:', err);
+        }
+    };
 
     const fetchDogs = async () => {
         loading = true;
         try {
-            const response = await fetch('/api/dogs');
+            // Build query parameters
+            const params = new URLSearchParams();
+            if (selectedBreedId) {
+                params.append('breed_id', selectedBreedId.toString());
+            }
+            if (showAvailableOnly) {
+                params.append('available_only', 'true');
+            }
+            
+            const url = `/api/dogs${params.toString() ? '?' + params.toString() : ''}`;
+            const response = await fetch(url);
+            
             if(response.ok) {
                 dogs = await response.json();
             } else {
@@ -27,13 +59,47 @@
         }
     };
 
+    // Reactive statements to refetch when filters change
+    $: if (selectedBreedId !== null || showAvailableOnly !== null) {
+        fetchDogs();
+    }
+
     onMount(() => {
+        fetchBreeds();
         fetchDogs();
     });
 </script>
 
 <div>
     <h2 class="text-2xl font-medium mb-6 text-slate-100">Available Dogs</h2>
+    
+    <!-- Filter Controls -->
+    <div class="mb-6 flex flex-col sm:flex-row gap-4 p-4 bg-slate-800/40 backdrop-blur-sm rounded-xl border border-slate-700/50">
+        <div class="flex-1">
+            <label for="breed-filter" class="block text-sm font-medium text-slate-300 mb-2">Filter by Breed</label>
+            <select 
+                id="breed-filter"
+                bind:value={selectedBreedId}
+                class="w-full px-3 py-2 bg-slate-700/60 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
+                <option value={null}>All Breeds</option>
+                {#each breeds as breed}
+                    <option value={breed.id}>{breed.name}</option>
+                {/each}
+            </select>
+        </div>
+        
+        <div class="flex items-end">
+            <label class="flex items-center space-x-2 cursor-pointer">
+                <input 
+                    type="checkbox" 
+                    bind:checked={showAvailableOnly}
+                    class="w-4 h-4 text-blue-600 bg-slate-700 border-slate-600 rounded focus:ring-blue-500 focus:ring-2"
+                />
+                <span class="text-sm font-medium text-slate-300">Show available dogs only</span>
+            </label>
+        </div>
+    </div>
     
     {#if loading}
         <!-- loading animation -->
@@ -58,7 +124,7 @@
     {:else if dogs.length === 0}
         <!-- no dogs found -->
         <div class="text-center py-12 bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700">
-            <p class="text-slate-300">No dogs available at the moment.</p>
+            <p class="text-slate-300">No dogs match the current filters.</p>
         </div>
     {:else}
         <!-- dog list -->

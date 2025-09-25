@@ -1,0 +1,23 @@
+def validate_dog_age(age):
+    """
+    Validates that a dog's age is within the acceptable range of 0 to 20 years.
+    
+    Args:
+        age (int or float): The dog's age in years
+        
+    Returns:
+        bool: True if age is valid
+        
+    Raises:
+        ValueError: If age is outside the range 0-20 or not a number
+        TypeError: If age is not a numeric type
+    """
+    # Check if age is a number
+    if not isinstance(age, (int, float)):
+        raise TypeError("Age must be a number")
+    
+    # Check if age is within valid range
+    if age < 0 or age > 20:
+        raise ValueError(f"Dog age must be between 0 and 20 years. Got: {age}")
+    
+    return True

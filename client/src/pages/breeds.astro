@@ -1,0 +1,78 @@
+---
+import Layout from '../layouts/Layout.astro';
+import "../styles/global.css";
+
+// Fetch breeds from the API during build time
+let breeds = [];
+try {
+  const response = await fetch('http://localhost:5100/api/breeds');
+  if (response.ok) {
+    breeds = await response.json();
+  }
+} catch (error) {
+  console.error('Error fetching breeds:', error);
+}
+---
+
+<Layout title="Tailspin Shelter - Dog Breeds">
+  <div class="py-8">
+    <div class="max-w-3xl mb-10">
+      <h1 class="text-4xl font-bold mb-4 text-slate-100">Dog Breeds</h1>
+      <p class="text-xl text-slate-300">Explore all the different dog breeds available at our shelter.</p>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {breeds.map((breed) => (
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow-md p-6 transition-colors duration-300">
+          <h3 class="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-2">{breed.name}</h3>
+          <p class="text-slate-600 dark:text-slate-300">Breed ID: {breed.id}</p>
+        </div>
+      ))}
+    </div>
+    
+    {breeds.length === 0 && (
+      <div class="text-center py-12">
+        <p class="text-xl text-slate-300">No breeds available at the moment.</p>
+        <p class="text-slate-400 mt-2">Please make sure the server is running and try refreshing the page.</p>
+      </div>
+    )}
+  </div>
+</Layout>
+
+<script>
+  // Client-side script to fetch breeds if server-side fetch failed
+  document.addEventListener('DOMContentLoaded', async () => {
+    const breedsGrid = document.querySelector('.grid');
+    const noBreedMessage = document.querySelector('.text-center');
+    
+    // If no breeds were loaded server-side, try client-side
+    if (breedsGrid && breedsGrid.children.length === 0) {
+      try {
+        const response = await fetch('/api/breeds');
+        if (response.ok) {
+          const breeds = await response.json();
+          
+          if (breeds.length > 0) {
+            // Hide no breeds message
+            if (noBreedMessage) {
+              noBreedMessage.style.display = 'none';
+            }
+            
+            // Add breeds to the grid
+            breeds.forEach(breed => {
+              const breedCard = document.createElement('div');
+              breedCard.className = 'bg-white dark:bg-slate-800 rounded-lg shadow-md p-6 transition-colors duration-300';
+              breedCard.innerHTML = `
+                <h3 class="text-xl font-semibold text-slate-800 dark:text-slate-100 mb-2">${breed.name}</h3>
+                <p class="text-slate-600 dark:text-slate-300">Breed ID: ${breed.id}</p>
+              `;
+              breedsGrid.appendChild(breedCard);
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching breeds client-side:', error);
+      }
+    }
+  });
+</script>
